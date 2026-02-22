@@ -1,18 +1,42 @@
 "use client";
 
-import { SignInButton, UserButton, SignedIn, SignedOut } from "@clerk/nextjs";
+import { useEffect } from "react";
+import { useUser, SignInButton, UserButton } from "@clerk/nextjs";
+import { useMutation, useQuery } from "convex/react";
+import { api } from "../../convex/_generated/api";
 
 export default function Home() {
-  return (
-    <>
-      <SignedOut>
-        <SignInButton />
-      </SignedOut>
+  const { user, isLoaded } = useUser();
+  const createUser = useMutation(api.users.createUser);
+  const users = useQuery(api.users.getUsers);
 
-      <SignedIn>
-        <UserButton />
-        <p>You are logged in</p>
-      </SignedIn>
-    </>
+  useEffect(() => {
+    if (!user) return;
+
+    createUser({
+      clerkId: user.id,
+      name: user.fullName || "",
+      email: user.primaryEmailAddress?.emailAddress || "",
+      imageUrl: user.imageUrl,
+    });
+  }, [user, createUser]);
+
+  if (!isLoaded) return null;
+
+  return (
+    <div>
+      {!user ? (
+        <SignInButton />
+      ) : (
+        <>
+          <UserButton />
+          <p>Welcome Home 🚀</p>
+       {
+        users?.map((u) => <div>{u.email}</div>)
+       }
+        </>
+      )}
+     
+    </div>
   );
 }
