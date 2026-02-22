@@ -6,29 +6,54 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { Id } from "../../../../convex/_generated/dataModel";
 
+// Takes a Unix timestamp (number), returns a human-readable string
+function formatTimestamp(createdAt: number): string {
+  const messageDate = new Date(createdAt);
+  const now = new Date();
+
+  const isToday = messageDate.toDateString() === now.toDateString();
+  const isSameYear = messageDate.getFullYear() === now.getFullYear();
+
+  const time = messageDate.toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  if (isToday) {
+    // e.g. "2:34 PM"
+    return time;
+  }
+
+  const date = messageDate.toLocaleDateString([], {
+    month: "short",
+    day: "numeric",
+    // only include year if it's a different year
+    ...(isSameYear ? {} : { year: "numeric" }),
+  });
+
+  // e.g. "Feb 15, 2:34 PM"  or  "Feb 15 2023, 2:34 PM"
+  return `${date}, ${time}`;
+}
+
 export default function ConversationPage() {
   const params = useParams();
   const conversationId = params.conversationId as Id<"conversations">;
 
   const [body, setBody] = useState("");
 
-  // useQuery is a SUBSCRIPTION — not a one-time fetch
-  // When any new message is inserted in this conversation,
-  // Convex pushes the update and this component re-renders automatically
   const messages = useQuery(api.messages.getMessages, { conversationId });
   const sendMessage = useMutation(api.messages.sendMessage);
 
   const handleSend = async () => {
-    if (!body.trim()) return; // don't send empty messages
+    if (!body.trim()) return;
     await sendMessage({ conversationId, body });
-    setBody(""); // clear input after send
+    setBody("");
   };
 
   return (
     <div>
       <h1>Chat</h1>
 
-      {/* Message list */}
       <div>
         {messages?.length === 0 && <p>No messages yet. Say hi!</p>}
 
@@ -36,12 +61,11 @@ export default function ConversationPage() {
           <div key={message._id}>
             <strong>{message.senderName}</strong>
             <span> {message.body}</span>
-            <small> · {new Date(message.createdAt).toLocaleTimeString()}</small>
+            <small> · {formatTimestamp(message.createdAt)}</small>
           </div>
         ))}
       </div>
 
-      {/* Send input */}
       <div>
         <input
           value={body}
@@ -54,4 +78,5 @@ export default function ConversationPage() {
     </div>
   );
 }
+
 

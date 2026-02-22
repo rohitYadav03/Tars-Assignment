@@ -12,6 +12,7 @@ export default function Home() {
   const createUser = useMutation(api.users.createUser);
   const createOrGetConversation = useMutation(api.conversations.createOrGetConversation);
   const users = useQuery(api.users.getUsers);
+  const conversations = useQuery(api.conversations.getConversations);
 
   const [searchTerm, setSearchTerm] = useState("");
 
@@ -43,23 +44,40 @@ export default function Home() {
           <UserButton />
           <p>Welcome Home 🚀</p>
 
-          <input
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search users..."
-          />
+          {/* --- CONVERSATIONS SIDEBAR --- */}
+          <div>
+            <h2>Your Conversations</h2>
+            {conversations?.length === 0 && <p>No conversations yet. Search a user to start one!</p>}
+            {conversations?.map((conv) => (
+              <div
+                key={conv._id}
+                onClick={() => router.push(`/chat/${conv._id}`)}
+                style={{ cursor: "pointer", borderBottom: "1px solid #ccc", padding: "8px" }}
+              >
+                <strong>{conv.otherUserName}</strong>
+                <p>{conv.lastMessageBody}</p>
+              </div>
+            ))}
+          </div>
 
-          {filteredUsers?.length === 0 && <p>No users found</p>}
+          {/* --- USER SEARCH --- */}
+          <div>
+            <h2>Find Users</h2>
+            <input
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search users..."
+            />
+
+            {filteredUsers?.length === 0 && searchTerm !== "" && <p>No users found</p>}
 
           {filteredUsers?.map((u) => (
             <div
               key={u._id}
               onClick={async () => {
-                // Step 1: call mutation → returns conversationId
                 const conversationId = await createOrGetConversation({
                   otherUserId: u._id as Id<"users">,
                 });
-                // Step 2: navigate to that conversation's page
                 router.push(`/chat/${conversationId}`);
               }}
             >
@@ -67,6 +85,7 @@ export default function Home() {
               <p>{u.email}</p>
             </div>
           ))}
+          </div>
         </>
       )}
     </div>
