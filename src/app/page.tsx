@@ -1,8 +1,18 @@
+"use client";
+
+import { SignInButton, UserButton, SignedIn, SignedOut } from "@clerk/nextjs";
 
 export default function Home() {
   return (
-   <div>
-<h1>Hiii</h1>
-   </div>
+    <>
+      <SignedOut>
+        <SignInButton />
+      </SignedOut>
+
+      <SignedIn>
+        <UserButton />
+        <p>You are logged in</p>
+      </SignedIn>
+    </>
   );
 }
