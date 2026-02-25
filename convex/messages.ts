@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 
 export const sendMessage = mutation({
-  args: {
+  args: { // body validation
     conversationId: v.id("conversations"),
     body: v.string(),
   },
@@ -11,8 +11,7 @@ export const sendMessage = mutation({
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
 
-    // Step 2: use clerkId (identity.subject) to find this user in our DB
-    // We need their Convex _id to store as senderId
+    // get the current user using the cleark Id
     const currentUser = await ctx.db
       .query("users")
       .withIndex("by_clerkId", (q) => q.eq("clerkId", identity.subject))
@@ -20,7 +19,7 @@ export const sendMessage = mutation({
 
     if (!currentUser) throw new Error("User not found");
 
-    // Step 3: insert the message
+    //  insert the message in the db -> Convex auto triggers real-time update
     return await ctx.db.insert("messages", {
       conversationId: args.conversationId,
       senderId: currentUser._id,
@@ -35,6 +34,7 @@ export const getMessages = query({
     conversationId: v.id("conversations"),
   },
   handler: async (ctx, args) => {
+    // auth check
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) return [];
 
@@ -47,8 +47,9 @@ export const getMessages = query({
       .order("asc") // oldest first
       .collect();
 
+    // message tabel me sirf senderId or conv Id hai , sort of join in sql jysa krre hai 
     // For each message, also fetch the sender's name so frontend can display it
-    const messagesWithSender = await Promise.all(
+    const messagesWithSender = await Promise.all( // q map ke andar async fucntion hai , or wo promise return krtha hai , wait for completion
       messages.map(async (message) => {
         const sender = await ctx.db.get(message.senderId);
         return {

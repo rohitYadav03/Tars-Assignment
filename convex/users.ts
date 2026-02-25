@@ -29,13 +29,12 @@ export const getUsers = query({
     args : {},
     handler : async (ctx) => {
         const currentUser = await ctx.auth.getUserIdentity();
-        console.log("current user : ", currentUser);
         
         if (!currentUser) return [];
 
+        //? Bad practise 
         const users = await ctx.db.query("users").collect();
-console.log("users : ", users);
 
         return users.filter((user) => user.clerkId !== currentUser.subject);
     }
-})
+});

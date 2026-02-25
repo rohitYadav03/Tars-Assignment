@@ -1,93 +1,72 @@
-"use client";
+import { auth } from "@clerk/nextjs/server";
+import { redirect } from "next/navigation";
+import { SignInButton } from "@clerk/nextjs";
+import { Button } from "@/components/ui/button";
+import { MessageCircle, Zap, Shield, Smartphone } from "lucide-react";
 
-import { useEffect, useState } from "react";
-import { useUser, SignInButton, UserButton } from "@clerk/nextjs";
-import { useMutation, useQuery } from "convex/react";
-import { api } from "../../convex/_generated/api";
-import { useRouter } from "next/navigation";
-import { Id } from "../../convex/_generated/dataModel";
+export default async function Home() {
+  const { userId } = await auth();
 
-export default function Home() {
-  const { user, isLoaded } = useUser();
-  const createUser = useMutation(api.users.createUser);
-  const createOrGetConversation = useMutation(api.conversations.createOrGetConversation);
-  const users = useQuery(api.users.getUsers);
-  const conversations = useQuery(api.conversations.getConversations);
+  // Already logged in? Skip landing page entirely.
+  if (userId) redirect("/chat");
 
-  const [searchTerm, setSearchTerm] = useState("");
+  return <LandingPage />;
+}
 
-  const router = useRouter();
-
-  useEffect(() => {
-    if (!user) return;
-
-    createUser({
-      clerkId: user.id,
-      name: user.fullName || "",
-      email: user.primaryEmailAddress?.emailAddress || "",
-      imageUrl: user.imageUrl,
-    });
-  }, [user, createUser]);
-
-  if (!isLoaded) return null;
-
-  const filteredUsers = users?.filter((u) =>
-    u.name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
+function LandingPage() {
   return (
-    <div>
-      {!user ? (
-        <SignInButton />
-      ) : (
-        <>
-          <UserButton />
-          <p>Welcome Home 🚀</p>
+    // full height , dark bg , center content
+    <div className="min-h-screen bg-gray-950 flex items-center justify-center p-4">
 
-          {/* --- CONVERSATIONS SIDEBAR --- */}
-          <div>
-            <h2>Your Conversations</h2>
-            {conversations?.length === 0 && <p>No conversations yet. Search a user to start one!</p>}
-            {conversations?.map((conv) => (
-              <div
-                key={conv._id}
-                onClick={() => router.push(`/chat/${conv._id}`)}
-                style={{ cursor: "pointer", borderBottom: "1px solid #ccc", padding: "8px" }}
-              >
-                <strong>{conv.otherUserName}</strong>
-                <p>{conv.lastMessageBody}</p>
-              </div>
-            ))}
+   {/* card contanier */}
+      <div className="w-full max-w-sm bg-gray-900 border border-gray-800 rounded-2xl p-8 space-y-6 text-center">
+
+        <div className="flex justify-center">
+          <div className="w-14 h-14 bg-indigo-500 rounded-xl flex items-center justify-center">
+            <MessageCircle className="w-7 h-7 text-white" />
           </div>
+        </div>
 
-          {/* --- USER SEARCH --- */}
-          <div>
-            <h2>Find Users</h2>
-            <input
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search users..."
-            />
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold text-white">LiveChat</h1>
+          <p className="text-gray-400 text-sm">Real-time messaging, instantly.</p>
+        </div>
 
-            {filteredUsers?.length === 0 && searchTerm !== "" && <p>No users found</p>}
+        <div className="space-y-2 text-left">
 
-          {filteredUsers?.map((u) => (
-            <div
-              key={u._id}
-              onClick={async () => {
-                const conversationId = await createOrGetConversation({
-                  otherUserId: u._id as Id<"users">,
-                });
-                router.push(`/chat/${conversationId}`);
-              }}
-            >
-              <p>{u.name}</p>
-              <p>{u.email}</p>
+          <div className="flex items-center gap-3 text-sm text-gray-400">
+            <div className="w-7 h-7 bg-gray-800 rounded-lg flex items-center justify-center shrink-0">
+              <Zap className="w-3.5 h-3.5 text-indigo-400" />
             </div>
-          ))}
+            Real-time messaging via Convex
           </div>
-        </>
-      )}
+
+          <div className="flex items-center gap-3 text-sm text-gray-400">
+            <div className="w-7 h-7 bg-gray-800 rounded-lg flex items-center justify-center shrink-0">
+              <Shield className="w-3.5 h-3.5 text-indigo-400" />
+            </div>
+            Secure auth with Clerk
+          </div>
+
+          <div className="flex items-center gap-3 text-sm text-gray-400">
+            <div className="w-7 h-7 bg-gray-800 rounded-lg flex items-center justify-center shrink-0">
+              <Smartphone className="w-3.5 h-3.5 text-indigo-400" />
+            </div>
+            Works on desktop and mobile
+          </div>
+
+        </div>
+
+        {/*
+          SignInButton from @clerk/nextjs*/}
+        <SignInButton mode="modal">
+          <Button className="w-full bg-indigo-500 hover:bg-indigo-600 text-white rounded-xl cursor-pointer">
+            Get Started
+          </Button>
+        </SignInButton>
+
+      </div>
+
     </div>
   );
 }

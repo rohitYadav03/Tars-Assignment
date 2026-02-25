@@ -6,9 +6,9 @@ export const createOrGetConversation = mutation({
     otherUserId: v.id("users"), // body me otherUserId aara hai
   },
   handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
-console.log("iden : ", identity);
+    // auth check
+const identity = await ctx.auth.getUserIdentity();
+if (!identity) throw new Error("Not authenticated");
 
     const currentUser = await ctx.db
       .query("users")
@@ -17,26 +17,18 @@ console.log("iden : ", identity);
       )
       .unique();
 
-    if (!currentUser) throw new Error("User not found");
+    if (!currentUser) throw new Error("User not found");    
 
-    console.log("current user : ", currentUser);
-    
-
-    // get all the converstatoon 
+    // get all the converstatoon => very bad practise, db level filter
     const conversations = await ctx.db
       .query("conversations")
       .collect();
-
-      console.log("con : ", conversations);
       
-
+// existing converstion -> dono present hai => members: ["u1", "u2"]
     const existing = conversations.find((conv) =>
       conv.members.includes(currentUser._id) &&
       conv.members.includes(args.otherUserId)
-    );
-
-    console.log("exi : ", existing);
-    
+    );    
 
     if (existing) return existing._id;
 
@@ -47,9 +39,11 @@ console.log("iden : ", identity);
   },
 });
 
+// whatsapp like -> Sidebar me show karna hai 
 export const getConversations = query({
   args: {},
   handler: async (ctx) => {
+    // auth check
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) return [];
 
@@ -74,7 +68,7 @@ export const getConversations = query({
       myConversations.map(async (conv) => {
         // members has 2 IDs — find the one that is NOT current user
         const otherUserId = conv.members.find((id) => id !== currentUser._id);
-        const otherUser = otherUserId ? await ctx.db.get(otherUserId) : null;
+        const otherUser = otherUserId ? await ctx.db.get(otherUserId) : null; // detials about other user
 
         // Get last message: order descending, take first
         const lastMessage = await ctx.db
@@ -95,7 +89,10 @@ export const getConversations = query({
       })
     );
 
-    // Sort by most recent message first
+    // Sort by most recent message first -> whatsappp
     return result.sort((a, b) => b.lastMessageTime - a.lastMessageTime);
   },
 });
+
+// Wrong things 
+// 1. full tbale scan , 2. N+1 problem 

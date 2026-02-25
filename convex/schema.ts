@@ -2,7 +2,7 @@ import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
 
-export default defineSchema({ 
+export default defineSchema({ // pura db strutre define krtha hai  
 
     users : defineTable({
         clerkId : v.string(),
@@ -15,7 +15,7 @@ export default defineSchema({
   members: v.array(v.id("users")),
 }).index("by_members", ["members"]),
     
-    messages: defineTable({
+  messages: defineTable({
   conversationId: v.id("conversations"),
   senderId: v.id("users"),
   body: v.string(),
