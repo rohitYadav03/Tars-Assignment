@@ -1,7 +1,15 @@
 import { ReactNode } from "react";
 import Sidebar from "@/components/sidebar/Sidebar";
+import { auth } from "@clerk/nextjs/server";
+import { redirect } from "next/navigation";
 
-export default function ChatLayout({ children }: { children: ReactNode }) {
+export default async function ChatLayout({ children }: { children: ReactNode }) {
+    const { userId } = await auth();
+
+    if (!userId) {
+      redirect("/")
+    }
+
   return (
     <div className="h-screen flex bg-gray-950">
 
